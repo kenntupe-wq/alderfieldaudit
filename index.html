@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Alder Sports — Live Stream Hub</title>
+  <title>Tupea Sports — Live Stream Hub</title>
 
   <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
@@ -11,28 +11,66 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 
   <style>
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      background: #050810;
-      color: #ffffff;
-      font-family: 'Rajdhani', sans-serif;
-      min-height: 100vh;
-      overflow-x: hidden;
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:#0f1012; color:#f2f2f3; color-scheme:dark; font-family:Inter,Arial,sans-serif; min-height:100vh; }
+    button,input,select,textarea { font-family:inherit; }
+    button { cursor:pointer; }
+    .top { background:#c8102e; color:#fff; }
+    .wrap { max-width:1240px; margin:0 auto; padding:0 16px; }
+    .brand { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:14px 16px; }
+    h1 { font:700 clamp(24px,5vw,38px)/1 'Barlow Condensed',Impact,sans-serif; user-select:none; }
+    .nav { background:#000; }
+    .nav .wrap, .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+    .nav button { background:none; border:0; border-bottom:3px solid transparent; color:#fff; padding:11px 10px 8px; font:500 14px 'Barlow Condensed',sans-serif; text-transform:uppercase; }
+    .nav button.on { border-color:#c8102e; }
+    .ticker { background:#17181b; border-bottom:1px solid #2a2c30; }
+    .ticker .wrap { display:flex; overflow-x:auto; }
+    .score { flex:0 0 190px; text-align:left; background:none; border:0; border-right:1px solid #2a2c30; color:#f2f2f3; padding:9px 12px; }
+    .score.on { box-shadow:inset 0 -3px #c8102e; }
+    .score small, .meta { display:block; font-size:11px; color:#9a9ca1; }
+    .score b { display:block; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .red { color:#ff4d64; font-weight:700; }
+    main { padding-top:16px !important; padding-bottom:40px !important; }
+    .hero { display:grid; grid-template-columns:minmax(0,2.4fr) minmax(0,1fr); gap:16px; align-items:start; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    @media (max-width:760px) { .hero,.grid { grid-template-columns:1fr; } }
+    .card { background:#1a1b1f; border:1px solid #2a2c30; border-radius:8px; overflow:hidden; }
+    .panel { padding:16px; margin-bottom:16px; }
+    .card h2 { font:700 15px 'Barlow Condensed',sans-serif; text-transform:uppercase; padding:11px 14px; border-bottom:1px solid #2a2c30; }
+    .item { display:block; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid #2a2c30; color:#f2f2f3; padding:12px 14px; font-weight:700; }
+    .item.on { background:#24262b; box-shadow:inset 3px 0 #c8102e; }
+    .screen { position:relative; padding-top:56.25%; background:#000; }
+    .screen iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+    .bar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 14px; }
+    .title { font:700 20px 'Barlow Condensed',sans-serif; }
+    .btn { background:#24262b; color:#fff; border:1px solid #44474d; border-radius:999px; padding:7px 14px; font-size:12px; font-weight:700; }
+    .btn.primary { background:#c8102e; border-color:#c8102e; color:#fff; }
+    input,select,textarea { width:100%; padding:11px 12px; border:1px solid #44474d; border-radius:6px; background:#0f1012; color:#fff; margin-bottom:10px; font-size:16px; }
+    .pin { width:180px; font-size:28px; letter-spacing:12px; text-align:center; }
+    .egg { position:fixed; right:12px; bottom:10px; background:none; border:0; font-size:22px; opacity:.55; }
+    .party { position:fixed; inset:0; z-index:9; background:rgba(150,0,0,.94); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; overflow:hidden; }
+    .party div.big { font:700 clamp(64px,18vw,190px)/1 'Barlow Condensed',Impact,sans-serif; animation:pop .6s ease-out; }
+    .bit { position:absolute; top:-20px; width:9px; height:15px; animation:fall linear infinite; }
+    @keyframes fall { to { transform:translateY(110vh) rotate(720deg); } }
+    @keyframes pop { from { transform:scale(.2); opacity:0; } }
+    .nav .wrap, .ticker .wrap { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .nav button { flex:none; }
+    .hero > * { min-width:0; }
+    @media (max-width:760px) {
+      .wrap { padding:0 10px; }
+      .brand { padding:12px 10px; }
+      .nav button { font-size:16px; padding:13px 12px 10px; }
+      .layouts { display:none; }
+      main { padding-top:10px !important; padding-bottom:70px !important; }
+      .hero, .grid { gap:10px; }
+      .btn { padding:10px 16px; font-size:13px; }
+      .score { flex-basis:150px; }
+      .item { padding:15px 14px; }
+      .egg { bottom:calc(10px + env(safe-area-inset-bottom)); }
     }
-    button, input, select, textarea { font-family: inherit; }
-    input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.28); }
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: rgba(0, 212, 255, 0.65) !important;
-    }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-    .pulse { animation: pulse 1.3s infinite; }
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #070c18; }
-    ::-webkit-scrollbar-thumb { background: rgba(0, 212, 255, 0.25); border-radius: 4px; }
   </style>
 </head>
 <body>
@@ -132,100 +170,58 @@
       return { embedUrl: "", provider: "Custom", error: "Only http/https embed links are supported." };
     }
 
-    function StreamTile({ stream, active, onSelect, onRemove, compact = false }) {
-      const isLive = stream.status === "LIVE";
+    // Twitch only plays if "parent" matches the site you're viewing it on.
+    function playerUrl(u) {
+      try {
+        const url = new URL(u);
+        if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+        if (url.hostname === "player.twitch.tv") url.searchParams.set("parent", window.location.hostname || "localhost");
+        return url.toString();
+      } catch {
+        return "";
+      }
+    }
+
+    function StreamTile({ stream, onRemove, canManage }) {
       return (
-        <div
-          style={{
-            background: "rgba(255,255,255,0.03)",
-            border: active ? "1px solid rgba(0,212,255,0.65)" : "1px solid rgba(255,255,255,0.09)",
-            borderRadius: 14,
-            overflow: "hidden",
-            display: "flex",
-            flexDirection: "column",
-            boxShadow: active ? "0 0 24px rgba(0,212,255,0.14)" : "none"
-          }}
-        >
-          <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", background: "#03050a" }}>
-            {stream.embedUrl ? (
-              <iframe
-                src={stream.embedUrl}
-                title={stream.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  width: "100%",
-                  height: "100%",
-                  border: 0
-                }}
-              />
-            ) : (
-              <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.4)", fontSize: 13 }}>
-                No embed URL
-              </div>
+        <div className="card">
+          <div className="screen">
+            {stream.embedUrl && (
+              <iframe src={playerUrl(stream.embedUrl)} title={stream.title} allowFullScreen
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" />
             )}
           </div>
-
-          <div style={{ padding: compact ? "10px 12px" : "12px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <div className="bar">
             <div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{
-                  fontFamily: "'Share Tech Mono', monospace",
-                  fontSize: 10,
-                  padding: "2px 7px",
-                  borderRadius: 999,
-                  background: isLive ? "rgba(255,59,92,0.16)" : "rgba(245,158,11,0.16)",
-                  color: isLive ? "#ff3b5c" : "#f59e0b",
-                  border: `1px solid ${isLive ? "rgba(255,59,92,0.4)" : "rgba(245,158,11,0.4)"}`
-                }}>
-                  {isLive ? "● LIVE" : "STANDBY"}
-                </span>
-                <span style={{ fontWeight: 700, fontSize: compact ? 14 : 16 }}>{stream.title}</span>
-              </div>
-              <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 11, color: "rgba(255,255,255,0.48)", marginTop: 3 }}>
-                {stream.sport} • {stream.provider}
+              <div className="title">{stream.title}</div>
+              <div className="meta">
+                {stream.status === "LIVE" ? <span className="red">● LIVE</span> : "STANDBY"} • {stream.sport} • {stream.provider}
               </div>
             </div>
-
-            <div style={{ display: "flex", gap: 6 }}>
-              {!compact && (
-                <button
-                  type="button"
-                  onClick={() => onSelect(stream.id)}
-                  style={{
-                    padding: "6px 10px",
-                    borderRadius: 8,
-                    border: "1px solid rgba(0,212,255,0.35)",
-                    background: active ? "rgba(0,212,255,0.18)" : "transparent",
-                    color: "#00d4ff",
-                    fontSize: 11,
-                    fontWeight: 700,
-                    cursor: "pointer"
-                  }}
-                >
-                  {active ? "FEATURED" : "FOCUS"}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onRemove(stream.id)}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 8,
-                  border: "1px solid rgba(255,255,255,0.14)",
-                  background: "transparent",
-                  color: "rgba(255,255,255,0.65)",
-                  fontSize: 11,
-                  cursor: "pointer"
-                }}
-              >
-                REMOVE
-              </button>
-            </div>
+            {canManage && <button type="button" className="btn" onClick={() => onRemove(stream.id)}>Remove</button>}
           </div>
         </div>
+      );
+    }
+
+    // Easter egg: tap the football in the bottom corner.
+    function GoUtes() {
+      const [open, setOpen] = useState(false);
+      const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Denver" });
+      return (
+        <React.Fragment>
+          <button type="button" className="egg" aria-label="Surprise" onClick={() => setOpen(true)}>🏈</button>
+          {open && (
+            <div className="party" onClick={() => setOpen(false)}>
+              {Array.from({ length: 70 }, (_, i) => (
+                <span key={i} className="bit" style={{ left: ((i * 37) % 100) + "%", background: i % 2 ? "#fff" : "#000", animationDuration: (2 + (i % 5) * 0.5) + "s", animationDelay: ((i % 9) * 0.25) + "s" }} />
+              ))}
+              <div className="big">GO UTES!</div>
+              {today <= "2026-12-30" && <p style={{ fontSize: 18, padding: 12 }}>Fiesta Bowl tonight • Utah vs. Miami • 5:30 PM MT</p>}
+              <p>Tap to close</p>
+            </div>
+          )}
+        </React.Fragment>
       );
     }
 
@@ -255,11 +251,80 @@
       const [jsonText, setJsonText] = useState("");
       const [jsonMsg, setJsonMsg] = useState("");
 
-      useEffect(() => {
+      const [version, setVersion] = useState(null); // null = not loaded yet
+      const [pin, setPin] = useState(""); // set once unlocked
+      const [pinEntry, setPinEntry] = useState("");
+      const [showPin, setShowPin] = useState(false);
+      const [pinError, setPinError] = useState("");
+      const [notice, setNotice] = useState("");
+      const unlocked = pin !== "";
+
+      const applyServer = (data) => {
+        if (data.streams) setStreams(data.streams);
+        setVersion(data.version);
+      };
+
+      const loadStreams = async () => {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(streams));
-        } catch {}
-      }, [streams]);
+          const res = await fetch("/api/streams", { cache: "no-store" });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error);
+          applyServer(data);
+          setNotice("");
+        } catch (err) {
+          setNotice("Couldn't load the shared streams. " + (err.message || ""));
+        }
+      };
+
+      // Load on open, then pick up changes from other devices.
+      useEffect(() => {
+        loadStreams();
+        const timer = setInterval(loadStreams, 30000);
+        window.addEventListener("focus", loadStreams);
+        return () => { clearInterval(timer); window.removeEventListener("focus", loadStreams); };
+      }, []);
+
+      const saveStreams = async (next, code = pin, base = version) => {
+        if (base === null) { setNotice("Still loading. Try again in a moment."); return false; }
+        try {
+          const res = await fetch("/api/streams", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", "X-Pin": code },
+            body: JSON.stringify({ streams: next, version: base })
+          });
+          const data = await res.json();
+          if (res.status === 409) applyServer(data);
+          if (!res.ok) throw new Error(data.error);
+          applyServer(data);
+          setNotice("");
+          return true;
+        } catch (err) {
+          setNotice("Not saved. " + (err.message || ""));
+          return false;
+        }
+      };
+
+      const tryUnlock = async (code) => {
+        setPinError("");
+        try {
+          const res = await fetch("/api/streams", { method: "POST", headers: { "X-Pin": code } });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error);
+          setPin(code);
+          setShowPin(false);
+          // First time only: share whatever this device already had saved.
+          if (version === 0) await saveStreams(streams, code, 0);
+        } catch (err) {
+          setPinError(err.message || "Couldn't check the code.");
+        }
+        setPinEntry("");
+      };
+
+      const lock = () => {
+        setPin("");
+        setShowAdd(false);
+        setShowJson(false);
+      };
 
       useEffect(() => {
         if (!streams.some(s => s.id === featuredId)) {
@@ -267,7 +332,7 @@
         }
       }, [streams, featuredId]);
 
-      const sports = useMemo(() => ["ALL", ...new Set(streams.map(s => s.sport))], [streams]);
+      const sports = useMemo(() => ["ALL", ...new Set(["Football", "Basketball", "Baseball", "Softball", "Soccer", "Volleyball", "Pickleball", "Golf", "Tennis", "Hockey", ...streams.map(s => s.sport)])], [streams]);
       const filtered = useMemo(
         () => sportFilter === "ALL" ? streams : streams.filter(s => s.sport === sportFilter),
         [streams, sportFilter]
@@ -275,7 +340,7 @@
 
       const featuredStream = filtered.find(s => s.id === featuredId) || filtered[0] || null;
 
-      const handleAddStream = (e) => {
+      const handleAddStream = async (e) => {
         e.preventDefault();
         const parsed = parseEmbedInput(rawInput);
         if (parsed.error) {
@@ -292,7 +357,10 @@
           provider: parsed.provider,
           notes: notes.trim()
         };
-        setStreams(prev => [newStream, ...prev]);
+        if (!(await saveStreams([newStream, ...streams]))) {
+          setFormError("Couldn't save. See the message at the top.");
+          return;
+        }
         setFeaturedId(newStream.id);
         setTitle("");
         setRawInput("");
@@ -302,7 +370,7 @@
       };
 
       const handleRemove = (id) => {
-        setStreams(prev => prev.filter(s => s.id !== id));
+        saveStreams(streams.filter(s => s.id !== id));
       };
 
       const openJsonModal = () => {
@@ -311,207 +379,150 @@
         setShowJson(true);
       };
 
-      const handleImportJson = () => {
+      const handleImportJson = async () => {
         try {
           const parsed = JSON.parse(jsonText);
           if (!Array.isArray(parsed)) throw new Error("JSON must be an array.");
-          setStreams(parsed);
-          setJsonMsg("Imported streams successfully.");
+          const ok = await saveStreams(parsed);
+          setJsonMsg(ok ? "Imported streams successfully." : "Not saved. See the message at the top.");
         } catch (err) {
           setJsonMsg("Invalid JSON: " + err.message);
         }
       };
 
-      const gridCols = layout === "4-UP" ? "repeat(2, minmax(0, 1fr))" : layout === "2-UP" ? "repeat(2, minmax(0, 1fr))" : "1fr";
-      const visibleStreams = layout === "4-UP" ? filtered.slice(0, 4) : layout === "2-UP" ? filtered.slice(0, 2) : [];
+      const visibleStreams = layout === "4-UP" ? filtered.slice(0, 4) : filtered.slice(0, 2);
+      // The Pickleball tab is the hidden way in.
+      const pickSport = (name) => {
+        setSportFilter(name);
+        setPinError("");
+        setPinEntry("");
+        setShowPin(name === "Pickleball" && !unlocked);
+      };
 
       return (
-        <div style={{ maxWidth: 1240, margin: "0 auto", padding: 20 }}>
-          <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 22, paddingBottom: 16, borderBottom: "1px solid rgba(255,255,255,0.09)" }}>
-            <div>
-              <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 11, color: "#00d4ff", letterSpacing: 2, marginBottom: 6 }}>
-                ALDER SPORTS NODE • <span className="pulse" style={{ color: "#ff3b5c" }}>■ BROADCAST HUB</span>
+        <React.Fragment>
+          <header>
+            <div className="top">
+              <div className="wrap brand">
+                <h1>TUPEA SPORTS LIVE</h1>
+                {unlocked && (
+                  <div className="row">
+                    <button type="button" className="btn" onClick={() => { setFormError(""); setShowAdd(v => !v); }}>+ Add stream</button>
+                    <button type="button" className="btn" onClick={openJsonModal}>Manage / JSON</button>
+                    <button type="button" className="btn" onClick={lock}>Lock</button>
+                  </div>
+                )}
               </div>
-              <h1 style={{ fontFamily: "'Syncopate', sans-serif", fontSize: "clamp(18px, 3.2vw, 26px)", letterSpacing: 1 }}>
-                ALDER SPORTS LIVE
-              </h1>
             </div>
-
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-              {["1-UP", "2-UP", "4-UP"].map(mode => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setLayout(mode)}
-                  style={{
-                    padding: "9px 12px",
-                    borderRadius: 10,
-                    border: layout === mode ? "1px solid #00d4ff" : "1px solid rgba(255,255,255,0.14)",
-                    background: layout === mode ? "rgba(0,212,255,0.16)" : "rgba(255,255,255,0.03)",
-                    color: layout === mode ? "#00d4ff" : "#fff",
-                    fontFamily: "'Share Tech Mono', monospace",
-                    fontSize: 11,
-                    cursor: "pointer"
-                  }}
-                >
-                  {mode}
-                </button>
-              ))}
-
-              <button
-                type="button"
-                onClick={openJsonModal}
-                style={{
-                  padding: "9px 14px",
-                  borderRadius: 10,
-                  border: "1px solid rgba(255,255,255,0.16)",
-                  background: "rgba(255,255,255,0.04)",
-                  color: "#fff",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: "pointer"
-                }}
-              >
-                MANAGE / JSON
-              </button>
-
-              <button
-                type="button"
-                onClick={() => { setFormError(""); setShowAdd(v => !v); }}
-                style={{
-                  padding: "9px 16px",
-                  borderRadius: 10,
-                  border: "none",
-                  background: "linear-gradient(135deg,#00d4ff,#0099cc)",
-                  color: "#050810",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: "pointer"
-                }}
-              >
-                + ADD STREAM
-              </button>
+            <nav className="nav">
+              <div className="wrap">
+                {sports.map(s => (
+                  <button key={s} type="button" className={sportFilter === s ? "on" : ""} onClick={() => pickSport(s)}>{s}</button>
+                ))}
+                <span style={{ flex: 1 }} />
+                {["1-UP", "2-UP", "4-UP"].map(mode => (
+                  <button key={mode} type="button" className={"layouts" + (layout === mode ? " on" : "")} onClick={() => setLayout(mode)}>{mode}</button>
+                ))}
+              </div>
+            </nav>
+            <div className="ticker">
+              <div className="wrap">
+                {filtered.map(s => (
+                  <button key={s.id} type="button" className={"score" + (s.id === featuredStream?.id ? " on" : "")} onClick={() => { setFeaturedId(s.id); setLayout("1-UP"); }}>
+                    <small className={s.status === "LIVE" ? "red" : ""}>{s.status}</small>
+                    <b>{s.title}</b>
+                    <small>{s.sport}</small>
+                  </button>
+                ))}
+              </div>
             </div>
           </header>
 
-          {showAdd && (
-            <form onSubmit={handleAddStream} style={{ background: "rgba(0,212,255,0.04)", border: "1px solid rgba(0,212,255,0.25)", borderRadius: 16, padding: 18, marginBottom: 20 }}>
-              <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 11, color: "#00d4ff", marginBottom: 12 }}>
+          <main className="wrap">
+          {showPin && !unlocked && (
+            <div className="card panel" style={{ textAlign: "center" }}>
+              <div style={{ marginBottom: 10, fontWeight: 700 }}>Enter 4-digit code</div>
+              <input
+                autoFocus
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={4}
+                value={pinEntry}
+                onChange={e => {
+                  const v = e.target.value.replace(/\D/g, "").slice(0, 4);
+                  setPinEntry(v);
+                  if (v.length === 4) tryUnlock(v);
+                }}
+                className="pin"
+              />
+              {pinError && <div style={{ color: "#ff3b5c", marginTop: 10 }}>{pinError}</div>}
+            </div>
+          )}
+
+          {notice && <p className="red" style={{ marginBottom: 14 }}>{notice}</p>}
+
+          {showAdd && unlocked && (
+            <form onSubmit={handleAddStream} className="card panel">
+              <div>
                 EMBED STREAM LINK OR &lt;IFRAME&gt; SNIPPET
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginBottom: 10 }}>
-                <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Feed Title (e.g. Field 2 Cam)"
-                  style={{ padding: "11px 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.14)", background: "#090f1d", color: "#fff" }} />
-                <input value={sport} onChange={e => setSport(e.target.value)} placeholder="Sport (e.g. Soccer)"
-                  style={{ padding: "11px 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.14)", background: "#090f1d", color: "#fff" }} />
-                <select value={status} onChange={e => setStatus(e.target.value)}
-                  style={{ padding: "11px 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.14)", background: "#090f1d", color: "#fff" }}>
+              <div>
+                <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Feed Title (e.g. Field 2 Cam)" />
+                <input value={sport} onChange={e => setSport(e.target.value)} placeholder="Sport (e.g. Soccer)" />
+                <select value={status} onChange={e => setStatus(e.target.value)}>
                   <option value="LIVE">LIVE</option>
                   <option value="STANDBY">STANDBY</option>
                 </select>
               </div>
               <input required value={rawInput} onChange={e => setRawInput(e.target.value)}
-                placeholder="Paste YouTube, Twitch, Vimeo, direct embed URL, or <iframe src='...'> code"
-                style={{ width: "100%", padding: "11px 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.14)", background: "#090f1d", color: "#fff", marginBottom: 10 }} />
-              {formError && <div style={{ color: "#ff3b5c", fontSize: 13, marginBottom: 10 }}>{formError}</div>}
-              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-                <button type="button" onClick={() => setShowAdd(false)} style={{ padding: "9px 14px", borderRadius: 9, border: "1px solid rgba(255,255,255,0.15)", background: "transparent", color: "#fff", cursor: "pointer" }}>Cancel</button>
-                <button type="submit" style={{ padding: "9px 16px", borderRadius: 9, border: "none", background: "#00d4ff", color: "#050810", fontWeight: 700, cursor: "pointer" }}>Save Stream</button>
+                placeholder="Paste YouTube, Twitch, Vimeo, direct embed URL, or <iframe src='...'> code" />
+              {formError && <div className="red">{formError}</div>}
+              <div className="row">
+                <button type="button" className="btn" onClick={() => setShowAdd(false)}>Cancel</button>
+                <button type="submit" className="btn primary">Save Stream</button>
               </div>
             </form>
           )}
 
-          {showJson && (
-            <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 16, padding: 18, marginBottom: 20 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                <span style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 11, color: "#00d4ff" }}>EXPORT / IMPORT STREAMS (JSON)</span>
-                <button type="button" onClick={() => setShowJson(false)} style={{ background: "transparent", border: 0, color: "#fff", cursor: "pointer" }}>✕</button>
+          {showJson && unlocked && (
+            <div className="card panel">
+              <div>
+                <span>EXPORT / IMPORT STREAMS (JSON)</span>
+                <button type="button" className="btn" onClick={() => setShowJson(false)}>✕</button>
               </div>
-              <textarea rows={7} value={jsonText} onChange={e => setJsonText(e.target.value)}
-                style={{ width: "100%", padding: 12, borderRadius: 10, border: "1px solid rgba(255,255,255,0.14)", background: "#070c18", color: "#9eeeff", fontFamily: "'Share Tech Mono', monospace", fontSize: 12, marginBottom: 10 }} />
-              {jsonMsg && <div style={{ fontSize: 13, color: "#10b981", marginBottom: 10 }}>{jsonMsg}</div>}
-              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-                <button type="button" onClick={() => navigator.clipboard?.writeText(jsonText)} style={{ padding: "8px 14px", borderRadius: 9, border: "1px solid rgba(255,255,255,0.16)", background: "transparent", color: "#fff", cursor: "pointer" }}>Copy JSON</button>
-                <button type="button" onClick={handleImportJson} style={{ padding: "8px 14px", borderRadius: 9, border: "none", background: "#00d4ff", color: "#050810", fontWeight: 700, cursor: "pointer" }}>Import JSON</button>
+              <textarea rows={7} value={jsonText} onChange={e => setJsonText(e.target.value)} />
+              {jsonMsg && <div>{jsonMsg}</div>}
+              <div className="row">
+                <button type="button" className="btn" onClick={() => navigator.clipboard?.writeText(jsonText)}>Copy JSON</button>
+                <button type="button" className="btn" onClick={handleImportJson}>Import JSON</button>
               </div>
             </div>
           )}
-
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-            {sports.map(s => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSportFilter(s)}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 999,
-                  border: sportFilter === s ? "1px solid #00d4ff" : "1px solid rgba(255,255,255,0.12)",
-                  background: sportFilter === s ? "rgba(0,212,255,0.14)" : "rgba(255,255,255,0.03)",
-                  color: sportFilter === s ? "#00d4ff" : "rgba(255,255,255,0.75)",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: "pointer"
-                }}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
 
           {filtered.length === 0 ? (
-            <div style={{ padding: 40, textAlign: "center", border: "1px dashed rgba(255,255,255,0.16)", borderRadius: 16, color: "rgba(255,255,255,0.55)" }}>
-              No streams in this filter. Click <strong>+ ADD STREAM</strong> to embed a link.
-            </div>
+            <div className="card panel">No streams in this filter.</div>
           ) : layout === "1-UP" ? (
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
-              {featuredStream && (
-                <StreamTile
-                  stream={featuredStream}
-                  active
-                  onSelect={setFeaturedId}
-                  onRemove={handleRemove}
-                />
-              )}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 12 }}>
+            <div className="hero">
+              {featuredStream && <StreamTile key={featuredStream.id} stream={featuredStream} onRemove={handleRemove} canManage={unlocked} />}
+              <aside className="card">
+                <h2>Top Streams</h2>
                 {filtered.map(s => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setFeaturedId(s.id)}
-                    style={{
-                      textAlign: "left",
-                      padding: 14,
-                      borderRadius: 12,
-                      border: s.id === featuredStream?.id ? "1px solid #00d4ff" : "1px solid rgba(255,255,255,0.1)",
-                      background: s.id === featuredStream?.id ? "rgba(0,212,255,0.09)" : "rgba(255,255,255,0.03)",
-                      color: "#fff",
-                      cursor: "pointer"
-                    }}
-                  >
-                    <div style={{ fontWeight: 700, fontSize: 15 }}>{s.title}</div>
-                    <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 11, color: "rgba(255,255,255,0.5)", marginTop: 4 }}>
-                      {s.status} • {s.sport} • {s.provider}
-                    </div>
+                  <button key={s.id} type="button" className={"item" + (s.id === featuredStream?.id ? " on" : "")} onClick={() => setFeaturedId(s.id)}>
+                    {s.title}
+                    <span className="meta">{s.status} • {s.sport}</span>
                   </button>
                 ))}
-              </div>
+              </aside>
             </div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: gridCols, gap: 14 }}>
-              {visibleStreams.map(s => (
-                <StreamTile
-                  key={s.id}
-                  stream={s}
-                  active={s.id === featuredStream?.id}
-                  onSelect={setFeaturedId}
-                  onRemove={handleRemove}
-                  compact
-                />
-              ))}
+            <div className="grid">
+              {visibleStreams.map(s => <StreamTile key={s.id} stream={s} onRemove={handleRemove} canManage={unlocked} />)}
             </div>
           )}
-        </div>
+          </main>
+          <GoUtes />
+        </React.Fragment>
       );
     }
 
