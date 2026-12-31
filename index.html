@@ -2,984 +2,520 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-
-  <title>Alder Home Security Audit</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alder Sports — Live Stream Hub</title>
 
   <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react.development.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;500;700&family=Share+Tech+Mono&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
 
   <style>
-    *,
-    *::before,
-    *::after{
-      margin:0;
-      padding:0;
-      box-sizing:border-box;
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #050810;
+      color: #ffffff;
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
-
-    body{
-      background:#050810;
-      color:white;
-      font-family:'Rajdhani',sans-serif;
-      overflow-x:hidden;
+    button, input, select, textarea { font-family: inherit; }
+    input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.28); }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: rgba(0, 212, 255, 0.65) !important;
     }
-
-    button,
-    input{
-      font-family:inherit;
-    }
-
-    #root{
-      min-height:100vh;
-    }
-
-    @keyframes pulse{
-      0%,100%{opacity:1;}
-      50%{opacity:.55;}
-    }
-
-    @keyframes fadeUp{
-      from{
-        opacity:0;
-        transform:translateY(20px);
-      }
-
-      to{
-        opacity:1;
-        transform:translateY(0);
-      }
-    }
-
-    @keyframes scanline{
-      0%{top:-4px;}
-      100%{top:100%;}
-    }
-
-    .fade{
-      animation:fadeUp .45s ease both;
-    }
-
-    .pulse{
-      animation:pulse 1.2s infinite;
-    }
-
-    input::placeholder{
-      color:rgba(255,255,255,.25);
-    }
-
-    input:focus{
-      outline:none;
-      border-color:rgba(0,212,255,.5)!important;
-    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    .pulse { animation: pulse 1.3s infinite; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070c18; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 212, 255, 0.25); border-radius: 4px; }
   </style>
 </head>
-
 <body>
+  <div id="root"></div>
 
-<div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
 
-<script type="text/babel">
+    const STORAGE_KEY = "alder_sports_streams_v1";
 
-const { useState, useEffect, useRef } = React;
+    const DEFAULT_STREAMS = [
+      {
+        id: "feed-1",
+        title: "Court A — Main Feed",
+        sport: "Basketball",
+        rawInput: "https://www.youtube.com/watch?v=jfKfPfyJRdk",
+        embedUrl: "https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=0&rel=0",
+        provider: "YouTube",
+        status: "LIVE",
+        notes: "Primary broadcast feed"
+      },
+      {
+        id: "feed-2",
+        title: "Field 1 — Sideline Cam",
+        sport: "Football",
+        rawInput: "https://player.twitch.tv/?channel=esl_csgo&parent=localhost",
+        embedUrl: "https://player.twitch.tv/?channel=esl_csgo&parent=localhost",
+        provider: "Twitch",
+        status: "STANDBY",
+        notes: "Update parent param when hosting on your domain"
+      }
+    ];
 
-const BASE_PRICE = 29.99;
+    function parseEmbedInput(input) {
+      const trimmed = (input || "").trim();
+      if (!trimmed) return { embedUrl: "", provider: "Custom", error: "Paste a link or embed URL." };
 
-const ROOMS = [
-  {
-    id:"front",
-    label:"Front Door",
-    risk:"HIGH",
-    devices:["Doorbell Camera","Smart Lock","Motion Sensor"],
-    price:24.99,
-    col:2,
-    row:1
-  },
+      // Extract src if user pasted a full <iframe> snippet
+      const iframeMatch = trimmed.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);
+      const candidate = iframeMatch ? iframeMatch[1].trim() : trimmed;
 
-  {
-    id:"garage",
-    label:"Garage",
-    risk:"HIGH",
-    devices:["Garage Sensor","Outdoor Camera"],
-    price:18.99,
-    col:1,
-    row:1
-  },
+      let url;
+      try {
+        url = new URL(candidate);
+      } catch {
+        return { embedUrl: "", provider: "Custom", error: "Enter a valid URL or <iframe> embed snippet." };
+      }
 
-  {
-    id:"living",
-    label:"Living Room",
-    risk:"MED",
-    devices:["Glass Break","Motion Sensor"],
-    price:14.99,
-    col:1,
-    row:2
-  },
+      const host = url.hostname.replace(/^www\./, "").toLowerCase();
 
-  {
-    id:"kitchen",
-    label:"Kitchen",
-    risk:"LOW",
-    devices:["Smoke + CO Sensor"],
-    price:9.99,
-    col:2,
-    row:2
-  },
+      // YouTube
+      if (host === "youtu.be") {
+        const id = url.pathname.split("/").filter(Boolean)[0];
+        if (id) return { embedUrl: `https://www.youtube.com/embed/${id}?rel=0`, provider: "YouTube", error: "" };
+      }
+      if (host.endsWith("youtube.com")) {
+        if (url.pathname.startsWith("/embed/")) {
+          return { embedUrl: url.toString(), provider: "YouTube", error: "" };
+        }
+        const v = url.searchParams.get("v");
+        if (v) return { embedUrl: `https://www.youtube.com/embed/${v}?rel=0`, provider: "YouTube", error: "" };
+        const liveMatch = url.pathname.match(/\/live\/([^/?]+)/);
+        if (liveMatch) return { embedUrl: `https://www.youtube.com/embed/${liveMatch[1]}?rel=0`, provider: "YouTube", error: "" };
+      }
 
-  {
-    id:"master",
-    label:"Master Bedroom",
-    risk:"MED",
-    devices:["Window Sensor","Motion Sensor"],
-    price:12.99,
-    col:3,
-    row:1
-  },
+      // Twitch
+      if (host === "player.twitch.tv") {
+        const parentHost = window.location.hostname || "localhost";
+        if (!url.searchParams.get("parent")) url.searchParams.set("parent", parentHost);
+        return { embedUrl: url.toString(), provider: "Twitch", error: "" };
+      }
+      if (host.endsWith("twitch.tv")) {
+        const channel = url.pathname.split("/").filter(Boolean)[0];
+        const parentHost = window.location.hostname || "localhost";
+        if (channel) {
+          return {
+            embedUrl: `https://player.twitch.tv/?channel=${encodeURIComponent(channel)}&parent=${encodeURIComponent(parentHost)}`,
+            provider: "Twitch",
+            error: ""
+          };
+        }
+      }
 
-  {
-    id:"bed2",
-    label:"Bedroom 2",
-    risk:"LOW",
-    devices:["Window Sensor"],
-    price:7.99,
-    col:3,
-    row:2
-  },
+      // Vimeo
+      if (host.endsWith("vimeo.com")) {
+        const id = url.pathname.split("/").filter(Boolean).pop();
+        if (id && /^\d+$/.test(id)) {
+          return { embedUrl: `https://player.vimeo.com/video/${id}`, provider: "Vimeo", error: "" };
+        }
+      }
 
-  {
-    id:"backyard",
-    label:"Back Yard",
-    risk:"HIGH",
-    devices:["Floodlight Camera","Motion Sensor"],
-    price:19.99,
-    col:2,
-    row:3
-  },
+      // Direct embed / HLS / iframe URL
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        return { embedUrl: url.toString(), provider: host || "Embed", error: "" };
+      }
 
-  {
-    id:"driveway",
-    label:"Driveway",
-    risk:"MED",
-    devices:["Outdoor Camera"],
-    price:14.99,
-    col:3,
-    row:3
-  },
-
-  {
-    id:"basement",
-    label:"Basement",
-    risk:"HIGH",
-    devices:["Flood Sensor","Indoor Camera"],
-    price:16.99,
-    col:1,
-    row:3
-  }
-];
-
-const COLORS = {
-  HIGH:{
-    border:"#ff3b5c",
-    bg:"rgba(255,59,92,.12)",
-    glow:"rgba(255,59,92,.4)",
-    text:"#ff3b5c"
-  },
-
-  MED:{
-    border:"#f59e0b",
-    bg:"rgba(245,158,11,.12)",
-    glow:"rgba(245,158,11,.4)",
-    text:"#f59e0b"
-  },
-
-  LOW:{
-    border:"#10b981",
-    bg:"rgba(16,185,129,.12)",
-    glow:"rgba(16,185,129,.4)",
-    text:"#10b981"
-  }
-};
-
-function seedFromAddress(address){
-
-  let hash = 0;
-
-  for(let i = 0; i < address.length; i++){
-    hash = (hash * 31 + address.charCodeAt(i)) & 0xffff;
-  }
-
-  const highRisk = ROOMS
-    .filter(r=>r.risk === "HIGH")
-    .map(r=>r.id);
-
-  const medRisk = ROOMS
-    .filter(r=>r.risk === "MED")
-    .map(r=>r.id);
-
-  const pre = new Set();
-
-  pre.add(highRisk[hash % highRisk.length]);
-  pre.add(highRisk[(hash + 3) % highRisk.length]);
-  pre.add(medRisk[hash % medRisk.length]);
-
-  return pre;
-}
-
-function getFirstName(name){
-  return name.trim().split(" ")[0] || name.trim();
-}
-
-function getStreet(address){
-  return address.trim().split(",")[0] || address.trim();
-}
-
-function IntroScreen({ onSubmit }){
-
-  const [name,setName] = useState("");
-  const [address,setAddress] = useState("");
-  const [scanning,setScanning] = useState(false);
-  const [scanStep,setScanStep] = useState(0);
-
-  const nameRef = useRef();
-
-  useEffect(()=>{
-    nameRef.current?.focus();
-  },[]);
-
-  const scanSteps = [
-    "INITIALIZING SECURITY SCAN...",
-    "LOCATING ADDRESS...",
-    `MAPPING PROPERTY: ${getStreet(address).toUpperCase() || "—"}`,
-    "IDENTIFYING ENTRY POINTS...",
-    "VULNERABILITY ANALYSIS COMPLETE"
-  ];
-
-  const handleStart = (e)=>{
-
-    e.preventDefault();
-
-    if(!name.trim() || !address.trim()){
-      return;
+      return { embedUrl: "", provider: "Custom", error: "Only http/https embed links are supported." };
     }
 
-    setScanning(true);
-
-    let step = 0;
-
-    const iv = setInterval(()=>{
-
-      step++;
-
-      setScanStep(step);
-
-      if(step >= scanSteps.length - 1){
-
-        clearInterval(iv);
-
-        setTimeout(()=>{
-          onSubmit(name.trim(),address.trim());
-        },600);
-
-      }
-
-    },520);
-
-  };
-
-  if(scanning){
-
-    return(
-
-      <div
-        className="fade"
-        style={{
-          minHeight:"100vh",
-          display:"flex",
-          justifyContent:"center",
-          alignItems:"center",
-          padding:24
-        }}
-      >
-
-        <div style={{width:"100%",maxWidth:420}}>
-
-          <div
-            style={{
-              fontFamily:"'Share Tech Mono',monospace",
-              fontSize:11,
-              color:"#00d4ff",
-              marginBottom:24,
-              letterSpacing:2
-            }}
-          >
-            ALDER SECURITY NODE • SCANNING
-          </div>
-
-          <div
-            style={{
-              background:"rgba(0,212,255,.03)",
-              border:"1px solid rgba(0,212,255,.15)",
-              borderRadius:16,
-              padding:24,
-              position:"relative",
-              overflow:"hidden"
-            }}
-          >
-
-            <div
-              style={{
-                position:"absolute",
-                left:0,
-                right:0,
-                height:2,
-                background:"linear-gradient(90deg,transparent,#00d4ff,transparent)",
-                animation:"scanline 1.2s linear infinite",
-                top:0
-              }}
-            />
-
-            <div
-              style={{
-                fontFamily:"'Syncopate',sans-serif",
-                fontSize:15,
-                fontWeight:700,
-                marginBottom:20
-              }}
-            >
-              SCANNING PROPERTY
-            </div>
-
-            <div
-              style={{
-                display:"flex",
-                flexDirection:"column",
-                gap:10
-              }}
-            >
-
-              {
-                scanSteps.map((s,i)=>(
-
-                  <div
-                    key={i}
-                    style={{
-                      display:"flex",
-                      alignItems:"center",
-                      gap:10,
-                      opacity:i <= scanStep ? 1 : .2
-                    }}
-                  >
-
-                    <div
-                      style={{
-                        width:8,
-                        height:8,
-                        borderRadius:"50%",
-                        background:
-                          i < scanStep
-                          ? "#10b981"
-                          : i === scanStep
-                          ? "#00d4ff"
-                          : "rgba(255,255,255,.15)"
-                      }}
-                    />
-
-                    <div
-                      style={{
-                        fontFamily:"'Share Tech Mono',monospace",
-                        fontSize:11,
-                        color:
-                          i < scanStep
-                          ? "#10b981"
-                          : i === scanStep
-                          ? "#00d4ff"
-                          : "rgba(255,255,255,.3)"
-                      }}
-                    >
-                      {s}
-                    </div>
-
-                  </div>
-
-                ))
-              }
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-
-    );
-
-  }
-
-  return(
-
-    <div
-      className="fade"
-      style={{
-        minHeight:"100vh",
-        display:"flex",
-        justifyContent:"center",
-        alignItems:"center",
-        padding:24
-      }}
-    >
-
-      <div style={{width:"100%",maxWidth:420}}>
-
+    function StreamTile({ stream, active, onSelect, onRemove, compact = false }) {
+      const isLive = stream.status === "LIVE";
+      return (
         <div
           style={{
-            fontFamily:"'Share Tech Mono',monospace",
-            fontSize:11,
-            color:"#00d4ff",
-            marginBottom:16,
-            letterSpacing:2
+            background: "rgba(255,255,255,0.03)",
+            border: active ? "1px solid rgba(0,212,255,0.65)" : "1px solid rgba(255,255,255,0.09)",
+            borderRadius: 14,
+            overflow: "hidden",
+            display: "flex",
+            flexDirection: "column",
+            boxShadow: active ? "0 0 24px rgba(0,212,255,0.14)" : "none"
           }}
         >
-          ALDER SECURITY NODE •
-          <span
-            className="pulse"
-            style={{
-              color:"#ff3b5c",
-              marginLeft:6
-            }}
-          >
-            ■ LIVE
-          </span>
-        </div>
-
-        <div
-          style={{
-            fontFamily:"'Syncopate',sans-serif",
-            fontSize:"clamp(18px,5vw,22px)",
-            lineHeight:1.2,
-            marginBottom:8
-          }}
-        >
-          HOME SECURITY
-          <br/>
-          VULNERABILITY AUDIT
-        </div>
-
-        <div
-          style={{
-            color:"rgba(255,255,255,.45)",
-            fontSize:14,
-            marginBottom:28,
-            lineHeight:1.5
-          }}
-        >
-          Enter your address to run a free security scan and identify unprotected zones in your home.
-        </div>
-
-        <form onSubmit={handleStart}>
-
-          <div style={{marginBottom:12}}>
-
-            <input
-              ref={nameRef}
-              required
-              type="text"
-              placeholder="Full Name"
-              value={name}
-              onChange={(e)=>setName(e.target.value)}
-              style={{
-                width:"100%",
-                padding:"14px 16px",
-                borderRadius:10,
-                border:"1px solid rgba(255,255,255,.1)",
-                background:"rgba(255,255,255,.04)",
-                color:"white",
-                fontSize:15
-              }}
-            />
-
-          </div>
-
-          <div style={{marginBottom:20}}>
-
-            <input
-              required
-              type="text"
-              placeholder="123 Main St"
-              value={address}
-              onChange={(e)=>setAddress(e.target.value)}
-              style={{
-                width:"100%",
-                padding:"14px 16px",
-                borderRadius:10,
-                border:"1px solid rgba(255,255,255,.1)",
-                background:"rgba(255,255,255,.04)",
-                color:"white",
-                fontSize:15
-              }}
-            />
-
-          </div>
-
-          <button
-            type="submit"
-            style={{
-              width:"100%",
-              padding:18,
-              borderRadius:12,
-              border:"none",
-              background:"linear-gradient(135deg,#00d4ff,#0099cc)",
-              color:"#050810",
-              fontWeight:700,
-              cursor:"pointer",
-              boxShadow:"0 0 30px rgba(0,212,255,.25)"
-            }}
-          >
-            RUN SECURITY SCAN →
-          </button>
-
-        </form>
-
-      </div>
-
-    </div>
-
-  );
-
-}
-
-function App(){
-
-  const [screen,setScreen] = useState("intro");
-
-  const [customerName,setCustomerName] = useState("");
-
-  const [customerAddress,setCustomerAddress] = useState("");
-
-  const [selected,setSelected] = useState(new Set());
-
-  const [hovered,setHovered] = useState(null);
-
-  const [scanY,setScanY] = useState(0);
-
-  useEffect(()=>{
-
-    const iv = setInterval(()=>{
-
-      setScanY(y=> y >= 100 ? 0 : y + 1);
-
-    },60);
-
-    return ()=>clearInterval(iv);
-
-  },[]);
-
-  const handleIntroSubmit = (name,address)=>{
-
-    setCustomerName(name);
-
-    setCustomerAddress(address);
-
-    const preSelected = seedFromAddress(address);
-
-    setSelected(preSelected);
-
-    setScreen("audit");
-
-  };
-
-  const toggleRoom = (id)=>{
-
-    setSelected(prev=>{
-
-      const next = new Set(prev);
-
-      if(next.has(id)){
-        next.delete(id);
-      }else{
-        next.add(id);
-      }
-
-      return next;
-
-    });
-
-  };
-
-  const selectedRooms = ROOMS.filter(r=>selected.has(r.id));
-
-  const monthlyAdd = selectedRooms.reduce(
-    (acc,r)=>acc + r.price,
-    0
-  );
-
-  const totalMonthly = BASE_PRICE + monthlyAdd;
-
-  const integrity = Math.max(
-    0,
-    100 - selected.size * 10
-  );
-
-  const street = getStreet(customerAddress);
-
-  return(
-
-    <div
-      style={{
-        maxWidth:500,
-        margin:"0 auto",
-        padding:20
-      }}
-    >
-
-      {
-        screen === "intro"
-        ? (
-          <IntroScreen onSubmit={handleIntroSubmit} />
-        )
-        : (
-          <>
-
-            <div style={{marginBottom:20}}>
-
-              <div
+          <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", background: "#03050a" }}>
+            {stream.embedUrl ? (
+              <iframe
+                src={stream.embedUrl}
+                title={stream.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
                 style={{
-                  fontFamily:"'Share Tech Mono',monospace",
-                  fontSize:11,
-                  color:"#00d4ff",
-                  marginBottom:10,
-                  letterSpacing:1
-                }}
-              >
-                ALDER SECURITY NODE •
-                <span
-                  className="pulse"
-                  style={{
-                    color:"#ff3b5c",
-                    marginLeft:6
-                  }}
-                >
-                  ■ LIVE AUDIT
-                </span>
-              </div>
-
-              <div
-                style={{
-                  fontFamily:"'Syncopate',sans-serif",
-                  fontSize:"clamp(18px,5vw,20px)",
-                  lineHeight:1.15,
-                  marginBottom:10
-                }}
-              >
-                HOME SECURITY
-                <br/>
-                VULNERABILITY AUDIT
-              </div>
-
-              <div
-                className="fade"
-                style={{
-                  display:"inline-flex",
-                  alignItems:"center",
-                  gap:8,
-                  background:"rgba(0,212,255,.06)",
-                  border:"1px solid rgba(0,212,255,.2)",
-                  borderRadius:10,
-                  padding:"8px 14px",
-                  marginBottom:18,
-                  boxShadow:"0 0 20px rgba(0,212,255,.08)"
-                }}
-              >
-
-                <div
-                  className="pulse"
-                  style={{
-                    width:8,
-                    height:8,
-                    borderRadius:"50%",
-                    background:"#00d4ff"
-                  }}
-                />
-
-                <div
-                  style={{
-                    fontFamily:"'Share Tech Mono',monospace",
-                    fontSize:11,
-                    color:"rgba(255,255,255,.75)"
-                  }}
-                >
-                  PROPERTY:
-                  <span
-                    style={{
-                      color:"#00d4ff",
-                      marginLeft:8
-                    }}
-                  >
-                    {street.toUpperCase()}
-                  </span>
-                </div>
-
-              </div>
-
-            </div>
-
-            <div
-              style={{
-                display:"grid",
-                gridTemplateColumns:"1fr 1fr 1fr",
-                gap:10,
-                marginBottom:20
-              }}
-            >
-
-              <div
-                style={{
-                  background:"rgba(255,255,255,.03)",
-                  border:"1px solid rgba(255,255,255,.08)",
-                  borderRadius:12,
-                  padding:14
-                }}
-              >
-
-                <div
-                  style={{
-                    color:"rgba(255,255,255,.35)",
-                    fontSize:10,
-                    marginBottom:6
-                  }}
-                >
-                  INTEGRITY
-                </div>
-
-                <div
-                  style={{
-                    color:
-                      integrity > 70
-                      ? "#10b981"
-                      : integrity > 40
-                      ? "#f59e0b"
-                      : "#ff3b5c",
-                    fontWeight:700,
-                    fontSize:22
-                  }}
-                >
-                  {integrity}%
-                </div>
-
-              </div>
-
-              <div
-                style={{
-                  background:"rgba(255,255,255,.03)",
-                  border:"1px solid rgba(255,255,255,.08)",
-                  borderRadius:12,
-                  padding:14
-                }}
-              >
-
-                <div
-                  style={{
-                    color:"rgba(255,255,255,.35)",
-                    fontSize:10,
-                    marginBottom:6
-                  }}
-                >
-                  GAPS FOUND
-                </div>
-
-                <div
-                  style={{
-                    color:"#ff3b5c",
-                    fontWeight:700,
-                    fontSize:22
-                  }}
-                >
-                  {selected.size}
-                </div>
-
-              </div>
-
-              <div
-                style={{
-                  background:"rgba(255,255,255,.03)",
-                  border:"1px solid rgba(255,255,255,.08)",
-                  borderRadius:12,
-                  padding:14
-                }}
-              >
-
-                <div
-                  style={{
-                    color:"rgba(255,255,255,.35)",
-                    fontSize:10,
-                    marginBottom:6
-                  }}
-                >
-                  THREAT
-                </div>
-
-                <div
-                  style={{
-                    color:
-                      selected.size > 4
-                      ? "#ff3b5c"
-                      : selected.size > 1
-                      ? "#f59e0b"
-                      : "#10b981",
-                    fontWeight:700,
-                    fontSize:22
-                  }}
-                >
-                  {
-                    selected.size > 4
-                    ? "HIGH"
-                    : selected.size > 1
-                    ? "MED"
-                    : "LOW"
-                  }
-                </div>
-
-              </div>
-
-            </div>
-
-            <div
-              style={{
-                background:"rgba(255,255,255,.02)",
-                border:"1px solid rgba(255,255,255,.08)",
-                borderRadius:18,
-                padding:16,
-                position:"relative",
-                overflow:"hidden",
-                marginBottom:20
-              }}
-            >
-
-              <div
-                style={{
-                  position:"absolute",
-                  left:0,
-                  right:0,
-                  top:`${scanY}%`,
-                  height:2,
-                  background:
-                    "linear-gradient(90deg,transparent,#00d4ff,transparent)"
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  border: 0
                 }}
               />
-
-              <div
-                style={{
-                  marginBottom:14,
-                  color:"rgba(255,255,255,.45)",
-                  fontSize:12
-                }}
-              >
-                TAP ZONES TO FLAG AS UNPROTECTED
+            ) : (
+              <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.4)", fontSize: 13 }}>
+                No embed URL
               </div>
+            )}
+          </div>
 
-              <div
-                style={{
-                  display:"grid",
-                  gridTemplateColumns:"1fr 1fr 1fr",
-                  gridTemplateRows:"1fr 1fr 1fr",
-                  gap:8,
-                  height:320
-                }}
-              >
-
-                {
-                  ROOMS.map(room=>{
-
-                    const active = selected.has(room.id);
-
-                    const rc = COLORS[room.risk];
-
-                    return(
-
-                      <button
-                        key={room.id}
-                        onClick={()=>toggleRoom(room.id)}
-                        onMouseEnter={()=>setHovered(room.id)}
-                        onMouseLeave={()=>setHovered(null)}
-                        style={{
-                          gridColumn:room.col,
-                          gridRow:room.row,
-                          borderRadius:12,
-                          border:
-                            active
-                            ? `1px solid ${rc.border}`
-                            : "1px solid rgba(255,255,255,.08)",
-                          background:
-                            active
-                            ? rc.bg
-                            : "rgba(255,255,255,.03)",
-                          color:"white",
-                          cursor:"pointer",
-                          transition:".2s",
-                          boxShadow:
-                            active
-                            ? `0 0 20px ${rc.glow}`
-                            : "none"
-                        }}
-                      >
-
-                        <div
-                          style={{
-                            fontWeight:700,
-                            marginBottom:6,
-                            fontSize:14
-                          }}
-                        >
-                          {room.label}
-                        </div>
-
-                        {
-                          active && (
-
-                            <div
-                              style={{
-                                color:rc.text,
-                                fontSize:11
-                              }}
-                            >
-                              {room.risk} RISK
-                            </div>
-
-                          )
-                        }
-
-                      </button>
-
-                    );
-
-                  })
-                }
-
+          <div style={{ padding: compact ? "10px 12px" : "12px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{
+                  fontFamily: "'Share Tech Mono', monospace",
+                  fontSize: 10,
+                  padding: "2px 7px",
+                  borderRadius: 999,
+                  background: isLive ? "rgba(255,59,92,0.16)" : "rgba(245,158,11,0.16)",
+                  color: isLive ? "#ff3b5c" : "#f59e0b",
+                  border: `1px solid ${isLive ? "rgba(255,59,92,0.4)" : "rgba(245,158,11,0.4)"}`
+                }}>
+                  {isLive ? "● LIVE" : "STANDBY"}
+                </span>
+                <span style={{ fontWeight: 700, fontSize: compact ? 14 : 16 }}>{stream.title}</span>
               </div>
-
+              <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 11, color: "rgba(255,255,255,0.48)", marginTop: 3 }}>
+                {stream.sport} • {stream.provider}
+              </div>
             </div>
 
-          </>
-        )
-      }
+            <div style={{ display: "flex", gap: 6 }}>
+              {!compact && (
+                <button
+                  type="button"
+                  onClick={() => onSelect(stream.id)}
+                  style={{
+                    padding: "6px 10px",
+                    borderRadius: 8,
+                    border: "1px solid rgba(0,212,255,0.35)",
+                    background: active ? "rgba(0,212,255,0.18)" : "transparent",
+                    color: "#00d4ff",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: "pointer"
+                  }}
+                >
+                  {active ? "FEATURED" : "FOCUS"}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onRemove(stream.id)}
+                style={{
+                  padding: "6px 10px",
+                  borderRadius: 8,
+                  border: "1px solid rgba(255,255,255,0.14)",
+                  background: "transparent",
+                  color: "rgba(255,255,255,0.65)",
+                  fontSize: 11,
+                  cursor: "pointer"
+                }}
+              >
+                REMOVE
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
 
-    </div>
+    function App() {
+      const [streams, setStreams] = useState(() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          return Array.isArray(saved) && saved.length ? saved : DEFAULT_STREAMS;
+        } catch {
+          return DEFAULT_STREAMS;
+        }
+      });
 
-  );
+      const [featuredId, setFeaturedId] = useState(() => streams[0]?.id || "");
+      const [layout, setLayout] = useState("1-UP"); // 1-UP | 2-UP | 4-UP
+      const [sportFilter, setSportFilter] = useState("ALL");
+      const [showAdd, setShowAdd] = useState(false);
+      const [showJson, setShowJson] = useState(false);
 
-}
+      const [title, setTitle] = useState("");
+      const [sport, setSport] = useState("Basketball");
+      const [status, setStatus] = useState("LIVE");
+      const [rawInput, setRawInput] = useState("");
+      const [notes, setNotes] = useState("");
+      const [formError, setFormError] = useState("");
 
-ReactDOM.createRoot(
-  document.getElementById("root")
-).render(<App />);
+      const [jsonText, setJsonText] = useState("");
+      const [jsonMsg, setJsonMsg] = useState("");
 
-</script>
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(streams));
+        } catch {}
+      }, [streams]);
 
+      useEffect(() => {
+        if (!streams.some(s => s.id === featuredId)) {
+          setFeaturedId(streams[0]?.id || "");
+        }
+      }, [streams, featuredId]);
+
+      const sports = useMemo(() => ["ALL", ...new Set(streams.map(s => s.sport))], [streams]);
+      const filtered = useMemo(
+        () => sportFilter === "ALL" ? streams : streams.filter(s => s.sport === sportFilter),
+        [streams, sportFilter]
+      );
+
+      const featuredStream = filtered.find(s => s.id === featuredId) || filtered[0] || null;
+
+      const handleAddStream = (e) => {
+        e.preventDefault();
+        const parsed = parseEmbedInput(rawInput);
+        if (parsed.error) {
+          setFormError(parsed.error);
+          return;
+        }
+        const newStream = {
+          id: "feed-" + Date.now(),
+          title: title.trim() || `Stream ${streams.length + 1}`,
+          sport: sport.trim() || "General",
+          status,
+          rawInput: rawInput.trim(),
+          embedUrl: parsed.embedUrl,
+          provider: parsed.provider,
+          notes: notes.trim()
+        };
+        setStreams(prev => [newStream, ...prev]);
+        setFeaturedId(newStream.id);
+        setTitle("");
+        setRawInput("");
+        setNotes("");
+        setFormError("");
+        setShowAdd(false);
+      };
+
+      const handleRemove = (id) => {
+        setStreams(prev => prev.filter(s => s.id !== id));
+      };
+
+      const openJsonModal = () => {
+        setJsonText(JSON.stringify(streams, null, 2));
+        setJsonMsg("");
+        setShowJson(true);
+      };
+
+      const handleImportJson = () => {
+        try {
+          const parsed = JSON.parse(jsonText);
+          if (!Array.isArray(parsed)) throw new Error("JSON must be an array.");
+          setStreams(parsed);
+          setJsonMsg("Imported streams successfully.");
+        } catch (err) {
+          setJsonMsg("Invalid JSON: " + err.message);
+        }
+      };
+
+      const gridCols = layout === "4-UP" ? "repeat(2, minmax(0, 1fr))" : layout === "2-UP" ? "repeat(2, minmax(0, 1fr))" : "1fr";
+      const visibleStreams = layout === "4-UP" ? filtered.slice(0, 4) : layout === "2-UP" ? filtered.slice(0, 2) : [];
+
+      return (
+        <div style={{ maxWidth: 1240, margin: "0 auto", padding: 20 }}>
+          <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 22, paddingBottom: 16, borderBottom: "1px solid rgba(255,255,255,0.09)" }}>
+            <div>
+              <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 11, color: "#00d4ff", letterSpacing: 2, marginBottom: 6 }}>
+                ALDER SPORTS NODE • <span className="pulse" style={{ color: "#ff3b5c" }}>■ BROADCAST HUB</span>
+              </div>
+              <h1 style={{ fontFamily: "'Syncopate', sans-serif", fontSize: "clamp(18px, 3.2vw, 26px)", letterSpacing: 1 }}>
+                ALDER SPORTS LIVE
+              </h1>
+            </div>
+
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              {["1-UP", "2-UP", "4-UP"].map(mode => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setLayout(mode)}
+                  style={{
+                    padding: "9px 12px",
+                    borderRadius: 10,
+                    border: layout === mode ? "1px solid #00d4ff" : "1px solid rgba(255,255,255,0.14)",
+                    background: layout === mode ? "rgba(0,212,255,0.16)" : "rgba(255,255,255,0.03)",
+                    color: layout === mode ? "#00d4ff" : "#fff",
+                    fontFamily: "'Share Tech Mono', monospace",
+                    fontSize: 11,
+                    cursor: "pointer"
+                  }}
+                >
+                  {mode}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={openJsonModal}
+                style={{
+                  padding: "9px 14px",
+                  borderRadius: 10,
+                  border: "1px solid rgba(255,255,255,0.16)",
+                  background: "rgba(255,255,255,0.04)",
+                  color: "#fff",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer"
+                }}
+              >
+                MANAGE / JSON
+              </button>
+
+              <button
+                type="button"
+                onClick={() => { setFormError(""); setShowAdd(v => !v); }}
+                style={{
+                  padding: "9px 16px",
+                  borderRadius: 10,
+                  border: "none",
+                  background: "linear-gradient(135deg,#00d4ff,#0099cc)",
+                  color: "#050810",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer"
+                }}
+              >
+                + ADD STREAM
+              </button>
+            </div>
+          </header>
+
+          {showAdd && (
+            <form onSubmit={handleAddStream} style={{ background: "rgba(0,212,255,0.04)", border: "1px solid rgba(0,212,255,0.25)", borderRadius: 16, padding: 18, marginBottom: 20 }}>
+              <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 11, color: "#00d4ff", marginBottom: 12 }}>
+                EMBED STREAM LINK OR &lt;IFRAME&gt; SNIPPET
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginBottom: 10 }}>
+                <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Feed Title (e.g. Field 2 Cam)"
+                  style={{ padding: "11px 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.14)", background: "#090f1d", color: "#fff" }} />
+                <input value={sport} onChange={e => setSport(e.target.value)} placeholder="Sport (e.g. Soccer)"
+                  style={{ padding: "11px 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.14)", background: "#090f1d", color: "#fff" }} />
+                <select value={status} onChange={e => setStatus(e.target.value)}
+                  style={{ padding: "11px 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.14)", background: "#090f1d", color: "#fff" }}>
+                  <option value="LIVE">LIVE</option>
+                  <option value="STANDBY">STANDBY</option>
+                </select>
+              </div>
+              <input required value={rawInput} onChange={e => setRawInput(e.target.value)}
+                placeholder="Paste YouTube, Twitch, Vimeo, direct embed URL, or <iframe src='...'> code"
+                style={{ width: "100%", padding: "11px 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.14)", background: "#090f1d", color: "#fff", marginBottom: 10 }} />
+              {formError && <div style={{ color: "#ff3b5c", fontSize: 13, marginBottom: 10 }}>{formError}</div>}
+              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+                <button type="button" onClick={() => setShowAdd(false)} style={{ padding: "9px 14px", borderRadius: 9, border: "1px solid rgba(255,255,255,0.15)", background: "transparent", color: "#fff", cursor: "pointer" }}>Cancel</button>
+                <button type="submit" style={{ padding: "9px 16px", borderRadius: 9, border: "none", background: "#00d4ff", color: "#050810", fontWeight: 700, cursor: "pointer" }}>Save Stream</button>
+              </div>
+            </form>
+          )}
+
+          {showJson && (
+            <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 16, padding: 18, marginBottom: 20 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                <span style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 11, color: "#00d4ff" }}>EXPORT / IMPORT STREAMS (JSON)</span>
+                <button type="button" onClick={() => setShowJson(false)} style={{ background: "transparent", border: 0, color: "#fff", cursor: "pointer" }}>✕</button>
+              </div>
+              <textarea rows={7} value={jsonText} onChange={e => setJsonText(e.target.value)}
+                style={{ width: "100%", padding: 12, borderRadius: 10, border: "1px solid rgba(255,255,255,0.14)", background: "#070c18", color: "#9eeeff", fontFamily: "'Share Tech Mono', monospace", fontSize: 12, marginBottom: 10 }} />
+              {jsonMsg && <div style={{ fontSize: 13, color: "#10b981", marginBottom: 10 }}>{jsonMsg}</div>}
+              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+                <button type="button" onClick={() => navigator.clipboard?.writeText(jsonText)} style={{ padding: "8px 14px", borderRadius: 9, border: "1px solid rgba(255,255,255,0.16)", background: "transparent", color: "#fff", cursor: "pointer" }}>Copy JSON</button>
+                <button type="button" onClick={handleImportJson} style={{ padding: "8px 14px", borderRadius: 9, border: "none", background: "#00d4ff", color: "#050810", fontWeight: 700, cursor: "pointer" }}>Import JSON</button>
+              </div>
+            </div>
+          )}
+
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+            {sports.map(s => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setSportFilter(s)}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 999,
+                  border: sportFilter === s ? "1px solid #00d4ff" : "1px solid rgba(255,255,255,0.12)",
+                  background: sportFilter === s ? "rgba(0,212,255,0.14)" : "rgba(255,255,255,0.03)",
+                  color: sportFilter === s ? "#00d4ff" : "rgba(255,255,255,0.75)",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer"
+                }}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+
+          {filtered.length === 0 ? (
+            <div style={{ padding: 40, textAlign: "center", border: "1px dashed rgba(255,255,255,0.16)", borderRadius: 16, color: "rgba(255,255,255,0.55)" }}>
+              No streams in this filter. Click <strong>+ ADD STREAM</strong> to embed a link.
+            </div>
+          ) : layout === "1-UP" ? (
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
+              {featuredStream && (
+                <StreamTile
+                  stream={featuredStream}
+                  active
+                  onSelect={setFeaturedId}
+                  onRemove={handleRemove}
+                />
+              )}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 12 }}>
+                {filtered.map(s => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setFeaturedId(s.id)}
+                    style={{
+                      textAlign: "left",
+                      padding: 14,
+                      borderRadius: 12,
+                      border: s.id === featuredStream?.id ? "1px solid #00d4ff" : "1px solid rgba(255,255,255,0.1)",
+                      background: s.id === featuredStream?.id ? "rgba(0,212,255,0.09)" : "rgba(255,255,255,0.03)",
+                      color: "#fff",
+                      cursor: "pointer"
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, fontSize: 15 }}>{s.title}</div>
+                    <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 11, color: "rgba(255,255,255,0.5)", marginTop: 4 }}>
+                      {s.status} • {s.sport} • {s.provider}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: gridCols, gap: 14 }}>
+              {visibleStreams.map(s => (
+                <StreamTile
+                  key={s.id}
+                  stream={s}
+                  active={s.id === featuredStream?.id}
+                  onSelect={setFeaturedId}
+                  onRemove={handleRemove}
+                  compact
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
 </body>
 </html>
