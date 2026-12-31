@@ -6,8 +6,8 @@
   <title>Alder Sports — Live Stream Hub</title>
 
   <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react.development.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -58,11 +58,11 @@
         id: "feed-2",
         title: "Field 1 — Sideline Cam",
         sport: "Football",
-        rawInput: "https://player.twitch.tv/?channel=esl_csgo&parent=localhost",
-        embedUrl: "https://player.twitch.tv/?channel=esl_csgo&parent=localhost",
+        rawInput: "https://player.twitch.tv/?channel=esl_csgo&parent=" + (window.location.hostname || "localhost"),
+        embedUrl: "https://player.twitch.tv/?channel=esl_csgo&parent=" + (window.location.hostname || "localhost"),
         provider: "Twitch",
         status: "STANDBY",
-        notes: "Update parent param when hosting on your domain"
+        notes: "Twitch parent is set from your domain automatically"
       }
     ];
 
