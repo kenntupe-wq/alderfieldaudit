@@ -188,6 +188,7 @@
           <div className="screen">
             {stream.embedUrl && (
               <iframe src={playerUrl(stream.embedUrl)} title={stream.title} allowFullScreen
+                sandbox="allow-scripts allow-same-origin allow-presentation"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" />
             )}
           </div>
